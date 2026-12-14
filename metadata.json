@@ -1,0 +1,6 @@
+{
+  "name": "Daily Scatter Studio",
+  "description": "Editorial article builder, keyword planner, content calendar, and publishing workspace for dailyscatter.co.za.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
