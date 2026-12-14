@@ -109,7 +109,11 @@ async function generateStructuredJson<T>(
 }
 
 function validatePublicHttpUrl(rawUrl: string): URL {
-  const parsed = new URL(rawUrl.trim());
+  const trimmed = rawUrl.trim();
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  const parsed = new URL(withScheme);
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error("Site URL must start with https:// or http://");
   }
@@ -610,13 +614,18 @@ Mix South African practical how-tos, everyday lifestyle hacks, and simple tech/p
 
       const wpRes = await fetch(`${base}/wp-json/wp/v2/users/me`, {
         method: "GET",
-        headers: { Authorization: authHeader },
+        headers: {
+          Authorization: authHeader,
+          Accept: "application/json",
+        },
       });
       const data = (await wpRes.json().catch(() => ({}))) as Record<string, unknown>;
       if (!wpRes.ok) {
-        res
-          .status(wpRes.status)
-          .json({ error: String(data.message || `HTTP ${wpRes.status}`) });
+        const errMsg =
+          data.code === "rest_not_logged_in"
+            ? "WordPress did not receive your Basic Auth credentials (rest_not_logged_in). Check that .htaccess forwards HTTP_AUTHORIZATION and wp-config.php maps it to PHP_AUTH_USER."
+            : String(data.message || `HTTP ${wpRes.status}`);
+        res.status(wpRes.status).json({ error: errMsg });
         return;
       }
       res.json({ name: data.name || username, id: data.id });
@@ -660,15 +669,18 @@ Mix South African practical how-tos, everyday lifestyle hacks, and simple tech/p
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
           Authorization: authHeader,
         },
         body: JSON.stringify(postPayload),
       });
       const data = (await wpRes.json().catch(() => ({}))) as Record<string, unknown>;
       if (!wpRes.ok) {
-        res
-          .status(wpRes.status)
-          .json({ error: String(data.message || `HTTP ${wpRes.status}`) });
+        const errMsg =
+          data.code === "rest_not_logged_in"
+            ? "WordPress did not receive your Basic Auth credentials (rest_not_logged_in). Check that .htaccess forwards HTTP_AUTHORIZATION and wp-config.php maps it to PHP_AUTH_USER."
+            : String(data.message || `HTTP ${wpRes.status}`);
+        res.status(wpRes.status).json({ error: errMsg });
         return;
       }
       res.json({
